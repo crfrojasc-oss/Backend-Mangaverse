@@ -115,10 +115,9 @@ public class ProductoController {
         if (productoRepository.findByIdForUpdate(id).isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        if (productoRepository.countOrderReferences(id) > 0
-                || productoRepository.countCartReferences(id) > 0) {
+        if (productoRepository.countOrderReferences(id) > 0) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(java.util.Map.of("error", "No se puede eliminar un producto asociado a pedidos o carritos"));
+                    .body(java.util.Map.of("error", "No se puede eliminar un producto asociado a pedidos"));
         }
         productoRepository.deleteById(id);
         return ResponseEntity.noContent().build();

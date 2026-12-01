@@ -3,7 +3,6 @@ package com.example.backEnd.controller;
 import com.example.backEnd.dto.AdminUserResponse;
 import com.example.backEnd.dto.ProfileUpdateRequest;
 import com.example.backEnd.model.Usuario;
-import com.example.backEnd.repository.CarritoRepository;
 import com.example.backEnd.repository.PedidoRepository;
 import com.example.backEnd.repository.UsuarioRepository;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,15 +26,11 @@ public class UsuarioAdminController {
 
     private final UsuarioRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
-    private final CarritoRepository carritoRepository;
-
     public UsuarioAdminController(
             UsuarioRepository usuarioRepository,
-            PedidoRepository pedidoRepository,
-            CarritoRepository carritoRepository) {
+            PedidoRepository pedidoRepository) {
         this.usuarioRepository = usuarioRepository;
         this.pedidoRepository = pedidoRepository;
-        this.carritoRepository = carritoRepository;
     }
 
     @GetMapping
@@ -85,7 +80,6 @@ public class UsuarioAdminController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "No se puede eliminar una cuenta con pedidos asociados."));
         }
-        carritoRepository.findByUsuario_Id(id).ifPresent(carritoRepository::delete);
         usuarioRepository.delete(usuario);
         return ResponseEntity.noContent().build();
     }

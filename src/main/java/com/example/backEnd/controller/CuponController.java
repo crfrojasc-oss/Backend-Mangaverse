@@ -98,10 +98,6 @@ public class CuponController {
         if (cupon == null) {
             return ResponseEntity.notFound().build();
         }
-        if (!cupon.getCarritos().isEmpty()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "No se puede eliminar un cupón asociado a un carrito."));
-        }
         cuponRepository.delete(cupon);
         return ResponseEntity.noContent().build();
     }

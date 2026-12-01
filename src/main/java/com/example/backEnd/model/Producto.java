@@ -52,11 +52,5 @@ public class Producto {
     @JsonIgnore
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    private List<ItemCarrito> itemsCarrito = new ArrayList<>();
-
-    @OneToMany(mappedBy = "producto")
-    @JsonIgnore
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
     private List<ItemPedido> itemsPedido = new ArrayList<>();
 }

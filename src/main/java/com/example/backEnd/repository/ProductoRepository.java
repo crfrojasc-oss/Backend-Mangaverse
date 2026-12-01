@@ -18,7 +18,4 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     @Query("select count(i) from ItemPedido i where i.producto.id = :id")
     long countOrderReferences(@Param("id") Long id);
-
-    @Query("select count(i) from ItemCarrito i where i.producto.id = :id")
-    long countCartReferences(@Param("id") Long id);
 }

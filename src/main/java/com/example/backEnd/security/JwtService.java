@@ -2,6 +2,9 @@ package com.example.backEnd.security;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.JwtException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -10,42 +13,46 @@ import java.util.Date;
 
 @Service
 public class JwtService {
-    // Clave fija de al menos 32 caracteres para que los tokens no mueran al reiniciar el servidor
-    private static final String SECRET_STRING = "MangaVerseClaveSecretaSuperSegura2026DuocUC!";
-    private static final SecretKey SECRET_KEY = Keys.hmacShaKeyFor(SECRET_STRING.getBytes(StandardCharsets.UTF_8));
-    private static final long EXPIRATION_TIME = 86400000; // 1 día
+    private final SecretKey secretKey;
+    private final long expirationTime;
 
-    public String generateToken(String username, String rol) {
+    public JwtService(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration:86400000}") long expirationTime) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("La propiedad jwt.secret debe contener una clave segura.");
+        }
+        if (expirationTime <= 0) {
+            throw new IllegalArgumentException("La propiedad jwt.expiration debe ser mayor que cero.");
+        }
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expirationTime = expirationTime;
+    }
+
+    public String generateToken(String username) {
         return Jwts.builder()
                 .subject(username)
-                .claim("rol", rol)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(SECRET_KEY)
+                .expiration(new Date(System.currentTimeMillis() + expirationTime))
+                .signWith(secretKey)
                 .compact();
     }
 
     public String extractUsername(String token) {
         return Jwts.parser()
-                .verifyWith(SECRET_KEY)
+                .verifyWith(secretKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
     }
 
-    public boolean validateToken(String token, String username) {
-        String tokenUsername = extractUsername(token);
-        return (tokenUsername.equals(username) && !isTokenExpired(token));
-    }
-
-    private boolean isTokenExpired(String token) {
-        Date expiration = Jwts.parser()
-                .verifyWith(SECRET_KEY)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getExpiration();
-        return expiration.before(new Date());
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        try {
+            String username = extractUsername(token);
+            return username != null && username.equals(userDetails.getUsername());
+        } catch (JwtException | IllegalArgumentException exception) {
+            return false;
+        }
     }
 }

@@ -22,17 +22,20 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Usuario usuario = usuarioRepository.findByUsername(username)
+        Usuario usuario = usuarioRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + username));
 
         String rol = (usuario.getRol() != null && !usuario.getRol().isBlank())
                 ? usuario.getRol().toUpperCase()
                 : "CLIENTE";
+        if (rol.startsWith("ROLE_")) {
+            rol = rol.substring("ROLE_".length());
+        }
 
         return new User(
                 usuario.getUsername(),
                 usuario.getPassword(),
-                List.of(new SimpleGrantedAuthority(rol))
+                List.of(new SimpleGrantedAuthority("ROLE_" + rol))
         );
     }
 }

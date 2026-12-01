@@ -4,7 +4,10 @@ import com.example.backEnd.model.Producto;
 import com.example.backEnd.model.Usuario;
 import com.example.backEnd.repository.ProductoRepository;
 import com.example.backEnd.repository.UsuarioRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -13,25 +16,34 @@ import java.util.List;
 @Component
 public class DataInitializer implements CommandLineRunner {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(DataInitializer.class);
+
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String adminPassword;
 
     public DataInitializer(UsuarioRepository usuarioRepository,
                            ProductoRepository productoRepository,
-                           PasswordEncoder passwordEncoder) {
+                           PasswordEncoder passwordEncoder,
+                           @Value("${app.admin.password:}") String adminPassword) {
         this.usuarioRepository = usuarioRepository;
         this.productoRepository = productoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.adminPassword = adminPassword;
     }
 
     @Override
     public void run(String... args) {
         // 1. Asegurar usuario ADMIN
         Usuario admin = usuarioRepository.findByUsername("admin").orElseGet(() -> {
+            if (adminPassword.isBlank()) {
+                throw new IllegalStateException(
+                        "Define ADMIN_INITIAL_PASSWORD para crear la cuenta de administrador inicial.");
+            }
             Usuario nuevo = new Usuario();
             nuevo.setUsername("admin");
-            nuevo.setPassword(passwordEncoder.encode("admin123"));
+            nuevo.setPassword(passwordEncoder.encode(adminPassword));
             return nuevo;
         });
         admin.setRol("ADMIN");
@@ -56,7 +68,7 @@ public class DataInitializer implements CommandLineRunner {
                 crearManga("Blue period 06", "seinen", "panini", "tsubasa-yamaguchi", 14990.0, "/img/Mangas/Blue period 06.jpg", "Exámenes de admisión de Tokio", false, null, true, 3)
             );
             productoRepository.saveAll(catalogoInicial);
-            System.out.println("====== 14 MANGAS INICIALES CARGADOS EN MYSQL ======");
+            LOGGER.info("Catálogo inicial cargado.");
         }
     }
 
